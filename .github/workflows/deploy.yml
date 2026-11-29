@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir site
           curl -fsSL -o bundle.tar.gz https://emaar-el-bashir.netlify.app/gh-bundle.tar.gz
-          echo "f640b29cefe81083e884108388b1e72ed719ed887a09cb1b6355cda37898d910  bundle.tar.gz" | sha256sum -c -
+          echo "0d6881e6305e0c0d686338c62bd2f969dff028ab8dfb98705354b7d4b055ffce  bundle.tar.gz" | sha256sum -c -
           tar -xzf bundle.tar.gz -C site
           ls -la site
       - uses: actions/configure-pages@v5
