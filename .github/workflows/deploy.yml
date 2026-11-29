@@ -1,0 +1,32 @@
+name: Deploy app to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download app bundle
+        run: |
+          mkdir site
+          curl -fsSL -o bundle.tar.gz https://emaar-el-bashir.netlify.app/gh-bundle.tar.gz
+          echo "f640b29cefe81083e884108388b1e72ed719ed887a09cb1b6355cda37898d910  bundle.tar.gz" | sha256sum -c -
+          tar -xzf bundle.tar.gz -C site
+          ls -la site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
