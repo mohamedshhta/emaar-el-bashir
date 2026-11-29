@@ -1,0 +1,45 @@
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/android.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Get app sources
+        run: |
+          curl -fsSL -o src.tar.gz https://emaar-el-bashir.netlify.app/android-src.tar.gz
+          echo "3204d5cc4ef56073fb490e09cdca491de26b96a3d2df5802d64497ffe7165da1  src.tar.gz" | sha256sum -c -
+          mkdir app && tar -xzf src.tar.gz -C app
+      - name: Build signed APK
+        working-directory: app
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#243B53' --iconBackgroundColorDark '#243B53' --splashBackgroundColor '#243B53' --splashBackgroundColorDark '#243B53'
+          python3 patch_android.py
+          npx cap sync android
+          sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"1.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          echo "$KS" | base64 -d > android/app/emaar.keystore
+          printf '\nandroid {\n  signingConfigs { emaar { storeFile file("emaar.keystore"); storePassword "emaarapp"; keyAlias "emaar"; keyPassword "emaarapp" } }\n  buildTypes { release { signingConfig signingConfigs.emaar; minifyEnabled false } }\n}\n' >> android/app/build.gradle
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/emaar-el-bashir.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-latest
+          name: Emaar El-Bashir Android app
+          body: "Android app for Emaar El-Bashir. Download emaar-el-bashir.apk and install it."
+          files: emaar-el-bashir.apk
+          make_latest: true
