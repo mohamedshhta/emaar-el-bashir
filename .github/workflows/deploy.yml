@@ -1,4 +1,5 @@
 name: Deploy app to GitHub Pages
+# To publish the latest version: Actions -> "Deploy app to GitHub Pages" -> "Run workflow"
 on:
   push:
     branches: [main]
@@ -21,7 +22,8 @@ jobs:
         run: |
           mkdir site
           curl -fsSL -o bundle.tar.gz https://emaar-el-bashir.netlify.app/gh-bundle.tar.gz
-          echo "7668d213fd3d4f9b85149e7707bbd15631bca997992d0a14de5e9e7c833f860e  bundle.tar.gz" | sha256sum -c -
+          curl -fsSL -o bundle.sha256 https://emaar-el-bashir.netlify.app/gh-bundle.sha256
+          echo "$(cat bundle.sha256)  bundle.tar.gz" | sha256sum -c -
           tar -xzf bundle.tar.gz -C site
           ls -la site
       - uses: actions/configure-pages@v5
