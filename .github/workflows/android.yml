@@ -1,4 +1,5 @@
 name: Build Android app
+# To build a new APK: Actions -> "Build Android app" -> "Run workflow"
 on:
   workflow_dispatch:
   push:
@@ -19,7 +20,8 @@ jobs:
       - name: Get app sources
         run: |
           curl -fsSL -o src.tar.gz https://emaar-el-bashir.netlify.app/android-src.tar.gz
-          echo "3204d5cc4ef56073fb490e09cdca491de26b96a3d2df5802d64497ffe7165da1  src.tar.gz" | sha256sum -c -
+          curl -fsSL -o src.sha256 https://emaar-el-bashir.netlify.app/android-src.sha256
+          echo "$(cat src.sha256)  src.tar.gz" | sha256sum -c -
           mkdir app && tar -xzf src.tar.gz -C app
       - name: Build signed APK
         working-directory: app
